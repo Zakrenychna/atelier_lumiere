@@ -20,6 +20,28 @@
 .sold-meta h3 { margin: 0 0 5px; font: 23px var(--serif); }
 .sold-meta p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: 10px; }
 
+/* Discovery flow and editorial card motion */
+.quiz-progress i { transition: width .55s cubic-bezier(.22, 1, .36, 1); }
+#quiz-app > * { animation: intro-rise .42s cubic-bezier(.22, 1, .36, 1) both; }
+#quiz-app .quiz-option { animation: intro-rise .38s cubic-bezier(.22, 1, .36, 1) both; }
+#quiz-app .quiz-option:nth-child(2) { animation-delay: 45ms; }
+#quiz-app .quiz-option:nth-child(3) { animation-delay: 90ms; }
+#quiz-app .quiz-option:nth-child(4) { animation-delay: 135ms; }
+#quiz-app .quiz-option:nth-child(5) { animation-delay: 180ms; }
+.quiz-option { transition: transform var(--motion-normal) var(--motion-ease), border-color var(--motion-normal) ease, background-color var(--motion-normal) ease, box-shadow var(--motion-normal) ease; }
+.quiz-option.selected { box-shadow: inset 3px 0 var(--accent); }
+.quiz-results .art-card, .discovery-results .art-card { animation: card-arrive .5s cubic-bezier(.22, 1, .36, 1) both; }
+.quiz-results .art-card:nth-child(2), .discovery-results .art-card:nth-child(2) { animation-delay: 80ms; }
+.quiz-results .art-card:nth-child(3), .discovery-results .art-card:nth-child(3) { animation-delay: 160ms; }
+.quiz-results .art-card:nth-child(4), .discovery-results .art-card:nth-child(4) { animation-delay: 240ms; }
+.mood-card { transition: transform var(--motion-normal) var(--motion-ease), border-color var(--motion-normal) ease, box-shadow var(--motion-normal) ease; }
+.mood-card img, .sold-image img, .release-image img, .discovery-hero-image img { transition: transform .7s cubic-bezier(.22, 1, .36, 1), filter .4s ease; }
+.mood-card:hover img, .sold-card:hover .sold-image img, .release-card:hover .release-image img { transform: scale(1.035); }
+.room-art-frame img { transition: opacity .25s ease, transform .45s cubic-bezier(.22, 1, .36, 1); }
+.room-scene .room-art-frame { transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+.room-swatch { transition: background-color .3s ease, color .3s ease, transform .25s cubic-bezier(.22, 1, .36, 1); }
+.room-swatch:active { transform: scale(.97); }
+
 /* Find Your Artwork */
 .discovery-hero { display: grid; min-height: 390px; grid-template-columns: 1fr 1fr; align-items: center; gap: 7vw; padding: 54px var(--gutter); background: var(--sand); scroll-margin-top: 90px; }
 .discovery-hero-copy h2 { max-width: 580px; font-size: clamp(42px, 5vw, 66px); }
