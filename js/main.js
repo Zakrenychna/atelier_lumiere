@@ -21,7 +21,7 @@ function card(a) {
       <span class="card-price">${money(a.price)}</span>
       <p>${a.width} × ${a.height} cm · ${gt('demo')}</p>
       <p class="card-inspiration">${ARTWORK_INSPIRATION[lang][a.id]}</p>
-      <a class="card-link" href="${artUrl(a)}">${gt('details')} ↗</a>
+      <a class="card-link" href="${artUrl(a)}">${gt('details')} ↗</a><button class="button outline cart-add" type="button" data-cart-add="${a.id}">Add to cart</button>
     </div>
   </article>`;
 }
