@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../">
+  <title>Goldfish and Cat — Atelier Lumière</title>
+  <meta name="description" content="A goldfish in a bowl meets a curious cat.">
+  <meta property="og:title" content="Goldfish and Cat — Atelier Lumière">
+  <meta property="og:image" content="assets/artworks/goldfish-and-cat.jpg">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/gallery.css">
+</head>
+<body class="work-page" data-art="AL-002">
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">a</span><span>ATELIER<br><b>LUMIÈRE</b></span></a>
+    <div class="tools">
+      <select id="language" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="ua">UA</option></select>
+      <button class="icon-btn theme-toggle" data-gallery-label="theme">☾</button>
+    </div>
+  </header>
+  <main class="section work-section">
+    <a class="text-link" href="index.html#catalog">← <span data-gallery-text="back">Back to collection</span></a>
+    <article class="work-layout">
+      <button class="work-expand" data-gallery-label="full">
+        <img id="work-photo" src="assets/artworks/goldfish-and-cat.jpg" alt="Goldfish and Cat" fetchpriority="high">
+        <span class="expand round-control" aria-hidden="true"></span>
+      </button>
+      <div class="modal-info"><h1>Goldfish and Cat</h1><p>A goldfish in a bowl meets a curious cat.</p></div>
+    </article>
+    <nav class="work-nav"><a id="work-prev"></a><span class="work-index"></span><a id="work-next"></a></nav>
+  </main>
+  <script src="js/story-translations.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/gallery.js"></script>
+  <script src="js/artwork.js"></script>
+</body>
+</html>

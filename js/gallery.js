@@ -81,8 +81,8 @@ function artInfo(a, quick = false) {
     <${heading} id="work-title">${a.title}</${heading}>
     <p class="modal-price">${money(a.price)} <small>· ${gt('demo')}</small></p>
     <p>${text.description}</p>
-    <p class="modal-inspiration"><strong>${STORY_T[lang]['art.inspiration']}</strong><br>${ARTWORK_INSPIRATION[lang][a.id]}</p>
-    <dl><dt>${gt('dimensions')}</dt><dd>${a.width} × ${a.height} cm<br>${(a.width/2.54).toFixed(1)} × ${(a.height/2.54).toFixed(1)} in</dd>
+    <p class="modal-inspiration"><strong>${STORY_T[lang]['art.inspiration']}</strong><br>${ARTWORK_INSPIRATION[lang][a.id] || a.desc}</p>
+    <dl><dt>${gt('dimensions')}</dt><dd>${a.width && a.height ? `${a.width} × ${a.height} cm<br>${(a.width/2.54).toFixed(1)} × ${(a.height/2.54).toFixed(1)} in` : (lang==='fr'?'À confirmer':lang==='ua'?'Уточнюється':'To be confirmed')}</dd>
       <dt>${gt('technique')}</dt><dd>${text.technique}</dd>
       <dt>${gt('materials')}</dt><dd>${text.materials}</dd></dl>
     <div class="actions">

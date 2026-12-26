@@ -19,9 +19,9 @@ function card(a) {
     <div class="card-meta">
       <h3><a href="${artUrl(a)}">${a.title}</a></h3>
       <span class="card-price">${money(a.price)}</span>
-      <p>${a.width} × ${a.height} cm · ${gt('demo')}</p>
-      <p class="card-inspiration">${ARTWORK_INSPIRATION[lang][a.id]}</p>
-      <a class="card-link" href="${artUrl(a)}">${gt('details')} ↗</a><button class="button outline cart-add" type="button" data-cart-add="${a.id}">Add to cart</button>
+      <p>${a.width && a.height ? `${a.width} × ${a.height} cm` : (lang==='fr'?'Dimensions à confirmer':lang==='ua'?'Розмір уточнюється':'Dimensions to be confirmed')} · ${a.status}</p>
+      <p class="card-inspiration">${ARTWORK_INSPIRATION[lang][a.id] || a.desc}</p>
+      <a class="card-link" href="${artUrl(a)}">${gt('details')} ↗</a>${a.price != null ? `<button class="button outline cart-add" type="button" data-cart-add="${a.id}">Add to cart</button>` : ''}
     </div>
   </article>`;
 }
@@ -35,8 +35,8 @@ function render(){
   const availability=$('#availability-filter').value;
   const sort=$('#sort').value;
   let list=artworks.filter(a=>{
-    const searchable=[a.title,styleLabels[lang][a.style],ARTWORK_INSPIRATION[lang][a.id],a.colors,a.desc,a.style,a.tags?.join(' '),a.moods?.join(' ')].filter(Boolean).join(' ').toLowerCase();
-    return (!query||searchable.includes(query))&&(!style||a.style===style)&&(!size||a.size===size)&&a.price<=maxPrice&&(!availability||a.availability===availability);
+    const searchable=[a.title,(styleLabels[lang][a.style] || a.style),ARTWORK_INSPIRATION[lang][a.id],a.colors,a.desc,a.style,a.tags?.join(' '),a.moods?.join(' ')].filter(Boolean).join(' ').toLowerCase();
+    return (!query||searchable.includes(query))&&(!style||a.style===style)&&(!size||a.size===size)&&(a.price==null||a.price<=maxPrice)&&(!availability||a.availability===availability);
   });
   if(sort==='low')list.sort((a,b)=>a.price-b.price);
   if(sort==='high')list.sort((a,b)=>b.price-a.price);
