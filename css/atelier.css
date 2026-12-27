@@ -1,144 +1,636 @@
-body[data-season=spring]{--leaf:#526947;--wash:#e3ecdc;--tint:#faf8f2}
-body[data-season=summer]{--leaf:#8c552a;--wash:#f6e6ca;--tint:#fff9ee}
-body[data-season=autumn]{--leaf:#894331;--wash:#f1dbcd;--tint:#fbf4ed}
-body[data-season=winter]{--leaf:#445f6c;--wash:#dce6ea;--tint:#f4f7f7}
-body[data-season]:not([data-season=classic]):not(.dark){--bg:var(--tint);--accent:var(--leaf);--sand:var(--wash)}
-body[data-season].dark:not([data-season=classic]){--accent:var(--wash);--sand:color-mix(in srgb,var(--leaf) 36%,#161816)}
-body [hidden]{display:none!important}
-.nav-more > div{max-height:72dvh;overflow:auto}
-.al-section,.al-form,.al-inline,.al-receipt{min-width:0;overflow-wrap:anywhere}
-.al-section h2{font:400 clamp(2rem,4vw,3.6rem)/1.15 var(--serif);margin:.45em 0 .85em}
-.al-section h3,#commission-form h3,.al-receipt h3{font:400 clamp(1.35rem,2.1vw,1.75rem)/1.3 var(--serif);margin:0 0 .55em}
-.al-section p,.al-form p{margin:0 0 .7em}
-.al-section small,.al-inline label,.al-section figcaption,.al-form small,.al-receipt small,.al-cal span,#commission-form p,.al-narration small,.al-pet figcaption{font-size:.84rem;color:var(--muted)}
-.al-inline,.al-cal-head,.al-cart-line,.al-bill>div{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
-.al-inline{margin-block:1rem;align-items:flex-end}
-.al-inline>*{max-width:100%}
-.al-preferences{margin-block:1.5rem;padding-block:1rem;border-block:1px solid var(--line)}
-.al-preferences button{margin-left:auto}
-.al-form,.al-form label,.al-inline label{display:grid;gap:.4rem;min-width:0}
-.al-form{gap:1rem;align-content:start}
-.al-form label{font-size:.88rem}
-:is(.al-form,.al-inline,#account-panel,#account-auth,.al-section) :is(input:not([type=radio],[type=checkbox]),textarea,select){
- min-width:0;max-width:100%;width:100%;padding:.62rem .75rem;background:var(--paper);color:var(--ink);border-radius:2px;border:1px solid var(--line);min-height:44px;font:inherit
+body[data-season="spring"] {
+  --leaf: #526947;
+  --wash: #e3ecdc;
+  --tint: #faf8f2;
 }
-.al-form textarea{resize:vertical}
-.al-form input[type=file]{font-size:.82rem!important}
-.al-form fieldset{border:0;padding:0;margin:0}
-.al-form .al-check{display:flex;gap:.6rem;align-items:center}
-.al-form .al-check input{width:1rem;height:1rem;min-height:auto}
-.al-form .text-link,.al-section .text-link,.al-preferences .text-link{border:0;border-bottom:1px solid currentColor;background:none;cursor:pointer;padding:.4em 0;justify-self:start;font-size:.9rem}
-.al-form [role=status]:empty,.al-section [role=status]:empty{display:none}
-.al-form button:disabled,.al-section button:disabled{opacity:.5;cursor:default}
-.al-pair,.al-columns,.al-care,.al-lots,.al-homes,.al-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-.al-columns{gap:clamp(2rem,6vw,6rem);align-items:start}
-.al-care,.al-lots,.al-homes,.al-grid{grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:2rem}
-.al-grid>*,.al-lots article,.al-care article,.al-homes article,#al-events article{border-top:1px solid var(--line);padding:1.25rem 0}
-.al-columns>*{min-width:0}
-#journal,#reviews,.al-timeline,.al-estimate{background:var(--sand)}
-.al-section figure,.al-pet{margin:0}
-.al-section video,.al-lots img,.al-notes img{display:block;width:100%;aspect-ratio:3/2;background:var(--paper);object-fit:contain}
-.al-section video{background:#1b2127}
-.al-section figcaption,.al-pet figcaption{padding-top:1rem}
-.al-section figcaption h3{color:var(--ink)}
-.al-films figure+figure{margin-top:2rem}
-.al-notes details{border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
-.al-notes summary{font:400 clamp(1.35rem,2.3vw,2rem)/1.3 var(--serif);list-style:none;display:flex;align-items:center;padding-block:1.2rem;gap:1rem;cursor:pointer}
-.al-notes summary::after{content:"+";margin-left:auto}
-.al-notes details[open] summary::after{content:"−"}
-.al-notes small{font: .8rem var(--sans);min-width:2em}
-.al-notes p,#al-events p{white-space:pre-line;max-width:62ch}
-.al-timeline{margin-top:3.5rem;padding-top:2.2rem;border-top:1px solid var(--muted)}
-.al-timeline button,.al-cal button,.al-cart-line button{background:transparent;border:0;cursor:pointer;min-height:42px;padding:5px 15px;border-radius:2px}
-.al-timeline button[aria-pressed=true],.al-cal button[aria-pressed=true]{background:var(--accent);color:var(--accent-contrast)}
-.al-cal{padding:.9rem;border:1px solid var(--line);background:var(--paper)}
-.al-cal-head,.al-cart-line,.al-bill>div{justify-content:space-between}
-.al-cal-head{gap:4px}
-.al-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;align-items:center;text-align:center}
-.al-days span{padding:.4rem 0;font-size:.74rem}
-.al-days button{padding:0;min-width:0}
-.al-days button:enabled:not([aria-pressed=true]){background:var(--sand);font-weight:600}
-.al-days button:disabled{opacity:.43;cursor:default}
-.al-pet{margin-top:2rem;max-width:26rem}
-.al-pet img{width:100%;aspect-ratio:5/4;object-fit:cover;object-position:50% 35%}
-.al-estimate{padding:1rem 1.4rem}
-.al-estimate output{display:block;font:1.35rem/1.55 var(--serif)}
-.al-photos{display:flex;flex-wrap:wrap;gap:10px}
-.al-photos img{width:82px;height:82px;object-fit:cover;display:block}
-.al-homes .al-photos a:first-child{width:100%}
-.al-homes .al-photos a:first-child img{width:100%;height:auto;max-height:450px;object-fit:contain}
-.al-homes blockquote{margin:1rem 0;font:1.35rem/1.45 var(--serif)}
-.al-narration{margin:1rem 0}
-.al-narration audio{max-width:100%}
-.al-narration [aria-pressed=true]{text-decoration:underline;font-weight:bold}
-#checkout-modal,#al-dialog{width:min(94vw,590px);max-height:90dvh;overflow:auto;padding:clamp(24px,4vw,54px)}
-#checkout-modal h2,#al-dialog h2,#studio-panel h2{font-size:clamp(1.65rem,3vw,2.4rem)}
-.al-cart-line,.al-bill,.al-receipt,.al-project,#gift-balance{padding-block:1rem;margin-block:.5rem;border-top:1px solid var(--line)}
-.al-cart-line small,.al-cert small{display:block}
-.al-bill>div:last-child{border-top:1px solid var(--line);padding-top:.5rem;margin-top:.5rem}
-.al-cert{text-align:center;padding:1rem;border:1px solid var(--line)}
-.al-cert img{width:200px}
-#admin-dashboard .al-section .al-form,#account-panel .al-form{max-width:650px}
-#studio-panel summary,#account-panel summary{cursor:pointer;font-weight:500;padding:.8rem 0}
-.al-project,.al-receipt{padding:1.25rem;border:1px solid var(--line);background:var(--paper)}
-.al-progress{display:flex;flex-wrap:wrap;list-style:none;gap:6px 18px;padding:0;color:var(--muted);font-size:.82rem}
-.al-progress li{padding:.25rem 0;border-top:2px solid var(--line)}
-.al-progress .done{border-color:var(--accent);color:var(--ink)}
-.al-thread{max-height:285px;overflow:auto;margin:1rem 0;display:flex;flex-direction:column;gap:.65rem}
-.al-thread .al-bubble{align-self:flex-end;max-width:88%;background:var(--sand);padding:.55rem 1rem;white-space:pre-wrap}
-.al-thread .al-bubble.artist{align-self:flex-start;background:var(--bg);border-left:2px solid var(--accent)}
-#account-auth,#account-panel>.admin-card{margin:2rem 0;border-top:1px solid var(--line);padding-block:1.5rem}
-#account-auth form,#account-panel>.admin-card>form,#account-auth label,#account-panel>.admin-card>form label{display:grid;gap:.75rem;max-width:540px}
-#account-panel .admin-row{display:flex;justify-content:space-between;align-items:center}
-#account-auth button:not(.button),#account-panel button:not(.button,.text-link),.al-section button.al-small{padding:.55rem 1rem;border:1px solid var(--line);background:var(--paper);cursor:pointer;margin-block:.4rem;max-width:100%}
-@media(max-width:800px){
- .al-columns{grid-template-columns:1fr}
- .al-preferences button{margin:0}
- .al-pet{display:none}
- .al-preferences label{flex:1 1 7rem}
- .al-pair{gap:10px}
- .al-cal{padding:7px}
- .al-days button{font-size:.86rem;min-height:36px}
- .al-form input,.al-form select,.al-form textarea{font-size:1rem}
- #checkout-modal,#al-dialog{padding:32px 18px}
- .al-project{padding:1rem}
+body[data-season="summer"] {
+  --leaf: #8c552a;
+  --wash: #f6e6ca;
+  --tint: #fff9ee;
 }
-@media print{
- body:has(.al-cert)>:not(#al-dialog),#al-dialog button{display:none!important}
- #al-dialog:has(.al-cert){position:static;display:block;max-height:none;width:100%;border:0}
+body[data-season="autumn"] {
+  --leaf: #894331;
+  --wash: #f1dbcd;
+  --tint: #fbf4ed;
+}
+body[data-season="winter"] {
+  --leaf: #445f6c;
+  --wash: #dce6ea;
+  --tint: #f4f7f7;
+}
+body[data-season]:not([data-season="classic"]):not(.dark) {
+  --bg: var(--tint);
+  --accent: var(--leaf);
+  --sand: var(--wash);
+}
+body[data-season].dark:not([data-season="classic"]) {
+  --accent: var(--wash);
+  --sand: color-mix(in srgb, var(--leaf) 36%, #161816);
+}
+body [hidden] {
+  display: none !important;
+}
+.nav-more > div {
+  max-height: 72dvh;
+  overflow: auto;
+}
+.al-section,
+.al-form,
+.al-inline,
+.al-receipt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.al-section h2 {
+  font: 400 clamp(2rem, 4vw, 3.6rem)/1.15 var(--serif);
+  margin: 0.45em 0 0.85em;
+}
+.al-section h3,
+#commission-form h3,
+.al-receipt h3 {
+  font: 400 clamp(1.35rem, 2.1vw, 1.75rem)/1.3 var(--serif);
+  margin: 0 0 0.55em;
+}
+.al-section p,
+.al-form p {
+  margin: 0 0 0.7em;
+}
+.al-section small,
+.al-inline label,
+.al-section figcaption,
+.al-form small,
+.al-receipt small,
+.al-cal span,
+#commission-form p,
+.al-narration small,
+.al-pet figcaption {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.al-inline,
+.al-cal-head,
+.al-cart-line,
+.al-bill > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+.al-inline {
+  margin-block: 1rem;
+  align-items: flex-end;
+}
+.al-inline > * {
+  max-width: 100%;
+}
+.al-preferences {
+  margin-block: 1.5rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+}
+.al-preferences button {
+  margin-left: auto;
+}
+.al-form,
+.al-form label,
+.al-inline label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.al-form {
+  gap: 1rem;
+  align-content: start;
+}
+.al-form label {
+  font-size: 0.88rem;
+}
+:is(.al-form, .al-inline, #account-panel, #account-auth, .al-section)
+  :is(input:not([type="radio"], [type="checkbox"]), textarea, select) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  padding: 0.62rem 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  min-height: 44px;
+  font: inherit;
+}
+.al-form textarea {
+  resize: vertical;
+}
+.al-form input[type="file"] {
+  font-size: 0.82rem !important;
+}
+.al-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.al-form .al-check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+.al-form .al-check input {
+  width: 1rem;
+  height: 1rem;
+  min-height: auto;
+}
+.al-form .text-link,
+.al-section .text-link,
+.al-preferences .text-link {
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  cursor: pointer;
+  padding: 0.4em 0;
+  justify-self: start;
+  font-size: 0.9rem;
+}
+.al-form [role="status"]:empty,
+.al-section [role="status"]:empty {
+  display: none;
+}
+.al-form button:disabled,
+.al-section button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.al-pair,
+.al-columns,
+.al-care,
+.al-lots,
+.al-homes,
+.al-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.al-columns {
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: start;
+}
+.al-care,
+.al-lots,
+.al-homes,
+.al-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 2rem;
+}
+.al-grid > *,
+.al-lots article,
+.al-care article,
+.al-homes article,
+#al-events article {
+  border-top: 1px solid var(--line);
+  padding: 1.25rem 0;
+}
+.al-columns > * {
+  min-width: 0;
+}
+#journal,
+#reviews,
+.al-timeline,
+.al-estimate {
+  background: var(--sand);
+}
+.al-section figure,
+.al-pet {
+  margin: 0;
+}
+.al-section video,
+.al-lots img,
+.al-notes img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3/2;
+  background: var(--paper);
+  object-fit: contain;
+}
+.al-section video {
+  background: #1b2127;
+}
+.al-section figcaption,
+.al-pet figcaption {
+  padding-top: 1rem;
+}
+.al-section figcaption h3 {
+  color: var(--ink);
+}
+.al-films figure + figure {
+  margin-top: 2rem;
+}
+.al-notes details {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.al-notes summary {
+  font: 400 clamp(1.35rem, 2.3vw, 2rem)/1.3 var(--serif);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  padding-block: 1.2rem;
+  gap: 1rem;
+  cursor: pointer;
+}
+.al-notes summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.al-notes details[open] summary::after {
+  content: "−";
+}
+.al-notes small {
+  font: 0.8rem var(--sans);
+  min-width: 2em;
+}
+.al-notes p,
+#al-events p {
+  white-space: pre-line;
+  max-width: 62ch;
+}
+.al-timeline {
+  margin-top: 3.5rem;
+  padding-top: 2.2rem;
+  border-top: 1px solid var(--muted);
+}
+.al-timeline button,
+.al-cal button,
+.al-cart-line button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  min-height: 42px;
+  padding: 5px 15px;
+  border-radius: 2px;
+}
+.al-timeline button[aria-pressed="true"],
+.al-cal button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+.al-cal {
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.al-cal-head,
+.al-cart-line,
+.al-bill > div {
+  justify-content: space-between;
+}
+.al-cal-head {
+  gap: 4px;
+}
+.al-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  align-items: center;
+  text-align: center;
+}
+.al-days span {
+  padding: 0.4rem 0;
+  font-size: 0.74rem;
+}
+.al-days button {
+  padding: 0;
+  min-width: 0;
+}
+.al-days button:enabled:not([aria-pressed="true"]) {
+  background: var(--sand);
+  font-weight: 600;
+}
+.al-days button:disabled {
+  opacity: 0.43;
+  cursor: default;
+}
+.al-pet {
+  margin-top: 2rem;
+  max-width: 26rem;
+}
+.al-pet img {
+  width: 100%;
+  aspect-ratio: 5/4;
+  object-fit: cover;
+  object-position: 50% 35%;
+}
+.al-estimate {
+  padding: 1rem 1.4rem;
+}
+.al-estimate output {
+  display: block;
+  font: 1.35rem/1.55 var(--serif);
+}
+.al-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.al-photos img {
+  width: 82px;
+  height: 82px;
+  object-fit: cover;
+  display: block;
+}
+.al-homes .al-photos a:first-child {
+  width: 100%;
+}
+.al-homes .al-photos a:first-child img {
+  width: 100%;
+  height: auto;
+  max-height: 450px;
+  object-fit: contain;
+}
+.al-homes blockquote {
+  margin: 1rem 0;
+  font: 1.35rem/1.45 var(--serif);
+}
+.al-narration {
+  margin: 1rem 0;
+}
+.al-narration audio {
+  max-width: 100%;
+}
+.al-narration [aria-pressed="true"] {
+  text-decoration: underline;
+  font-weight: bold;
+}
+#checkout-modal,
+#al-dialog {
+  width: min(94vw, 590px);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: clamp(24px, 4vw, 54px);
+}
+#checkout-modal h2,
+#al-dialog h2,
+#studio-panel h2 {
+  font-size: clamp(1.65rem, 3vw, 2.4rem);
+}
+.al-cart-line,
+.al-bill,
+.al-receipt,
+.al-project,
+#gift-balance {
+  padding-block: 1rem;
+  margin-block: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.al-cart-line small,
+.al-cert small {
+  display: block;
+}
+.al-bill > div:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+  margin-top: 0.5rem;
+}
+.al-cert {
+  text-align: center;
+  padding: 1rem;
+  border: 1px solid var(--line);
+}
+.al-cert img {
+  width: 200px;
+}
+#admin-dashboard .al-section .al-form,
+#account-panel .al-form {
+  max-width: 650px;
+}
+#studio-panel summary,
+#account-panel summary {
+  cursor: pointer;
+  font-weight: 500;
+  padding: 0.8rem 0;
+}
+.al-project,
+.al-receipt {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.al-progress {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  gap: 6px 18px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.al-progress li {
+  padding: 0.25rem 0;
+  border-top: 2px solid var(--line);
+}
+.al-progress .done {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.al-thread {
+  max-height: 285px;
+  overflow: auto;
+  margin: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.al-thread .al-bubble {
+  align-self: flex-end;
+  max-width: 88%;
+  background: var(--sand);
+  padding: 0.55rem 1rem;
+  white-space: pre-wrap;
+}
+.al-thread .al-bubble.artist {
+  align-self: flex-start;
+  background: var(--bg);
+  border-left: 2px solid var(--accent);
+}
+#account-auth,
+#account-panel > .admin-card {
+  margin: 2rem 0;
+  border-top: 1px solid var(--line);
+  padding-block: 1.5rem;
+}
+#account-auth form,
+#account-panel > .admin-card > form,
+#account-auth label,
+#account-panel > .admin-card > form label {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 540px;
+}
+#account-panel .admin-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#account-auth button:not(.button),
+#account-panel button:not(.button, .text-link),
+.al-section button.al-small {
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  cursor: pointer;
+  margin-block: 0.4rem;
+  max-width: 100%;
+}
+@media (max-width: 800px) {
+  .al-columns {
+    grid-template-columns: 1fr;
+  }
+  .al-preferences button {
+    margin: 0;
+  }
+  .al-pet {
+    display: none;
+  }
+  .al-preferences label {
+    flex: 1 1 7rem;
+  }
+  .al-pair {
+    gap: 10px;
+  }
+  .al-cal {
+    padding: 7px;
+  }
+  .al-days button {
+    font-size: 0.86rem;
+    min-height: 36px;
+  }
+  .al-form input,
+  .al-form select,
+  .al-form textarea {
+    font-size: 1rem;
+  }
+  #checkout-modal,
+  #al-dialog {
+    padding: 32px 18px;
+  }
+  .al-project {
+    padding: 1rem;
+  }
+}
+@media print {
+  body:has(.al-cert) > :not(#al-dialog),
+  #al-dialog button {
+    display: none !important;
+  }
+  #al-dialog:has(.al-cert) {
+    position: static;
+    display: block;
+    max-height: none;
+    width: 100%;
+    border: 0;
+  }
 }
 
-.al-sketch{display:block;max-height:360px;margin:1rem 0}
-#admin-order-list .al-form{min-width:185px}
-#admin-customer-list .al-form{min-width:115px}
-#admin-dashboard .al-form button{color:var(--ink)}
-@media(max-width:850px){
- main>section>*,.commission-copy,.about-copy,.card-meta,.story-content,.gift-section>div{min-width:0}
- main :is(h1,h2,h3,.button,.text-link,.eyebrow,.card-meta){overflow-wrap:anywhere;hyphens:auto;white-space:normal}
- .hero h1 em{display:inline}
- .commission h2,.about-copy h2{font-size:clamp(28px,8vw,40px)}
- .hero h1{font-size:clamp(33px,9vw,56px)}
- .al-preferences select{max-width:100%}
+.al-sketch {
+  display: block;
+  max-height: 360px;
+  margin: 1rem 0;
+}
+#admin-order-list .al-form {
+  min-width: 185px;
+}
+#admin-customer-list .al-form {
+  min-width: 115px;
+}
+#admin-dashboard .al-form button {
+  color: var(--ink);
+}
+@media (max-width: 850px) {
+  main > section > *,
+  .commission-copy,
+  .about-copy,
+  .card-meta,
+  .story-content,
+  .gift-section > div {
+    min-width: 0;
+  }
+  main :is(h1, h2, h3, .button, .text-link, .eyebrow, .card-meta) {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    white-space: normal;
+  }
+  .hero h1 em {
+    display: inline;
+  }
+  .commission h2,
+  .about-copy h2 {
+    font-size: clamp(28px, 8vw, 40px);
+  }
+  .hero h1 {
+    font-size: clamp(33px, 9vw, 56px);
+  }
+  .al-preferences select {
+    max-width: 100%;
+  }
 }
 
-.al-homes .al-photos a:first-child img{aspect-ratio:4/3;background:var(--paper);object-fit:contain}
-#checkout-modal #checkout-form .al-check{display:flex;align-items:center}
-#checkout-modal #checkout-form input[type=checkbox]{padding:0}
-#checkout-modal #checkout-form{gap:.65rem}
-#checkout-modal{padding-block:28px}
-.al-cart-line{gap:.7rem}
-.al-cart-line input{width:70px!important}
-.al-cart-line span{flex:1}
-.al-cart-line small{display:block}
-.al-cart-line button,.al-cal-head button{min-width:34px}
-.studio-grid button{min-width:0;max-width:100%}
-.card-meta .cart-add{grid-column:1/-1;min-width:0;white-space:normal}
-@media(max-width:620px){
- .studio-grid button:first-child{min-height:0}
- .al-cart-line button{padding-inline:5px}
- .al-narration button{text-align:left}
- .al-cal-head button{padding-inline:8px}
- .al-project .al-inline{align-items:stretch}
- .al-section .al-pair{grid-template-columns:1fr}
+.al-homes .al-photos a:first-child img {
+  aspect-ratio: 4/3;
+  background: var(--paper);
+  object-fit: contain;
 }
-
+#checkout-modal #checkout-form .al-check {
+  display: flex;
+  align-items: center;
+}
+#checkout-modal #checkout-form input[type="checkbox"] {
+  padding: 0;
+}
+#checkout-modal #checkout-form {
+  gap: 0.65rem;
+}
+#checkout-modal {
+  padding-block: 28px;
+}
+.al-cart-line {
+  gap: 0.7rem;
+}
+.al-cart-line input {
+  width: 70px !important;
+}
+.al-cart-line span {
+  flex: 1;
+}
+.al-cart-line small {
+  display: block;
+}
+.al-cart-line button,
+.al-cal-head button {
+  min-width: 34px;
+}
+.studio-grid button {
+  min-width: 0;
+  max-width: 100%;
+}
+.card-meta .cart-add {
+  grid-column: 1/-1;
+  min-width: 0;
+  white-space: normal;
+}
+@media (max-width: 620px) {
+  .studio-grid button:first-child {
+    min-height: 0;
+  }
+  .al-cart-line button {
+    padding-inline: 5px;
+  }
+  .al-narration button {
+    text-align: left;
+  }
+  .al-cal-head button {
+    padding-inline: 8px;
+  }
+  .al-project .al-inline {
+    align-items: stretch;
+  }
+  .al-section .al-pair {
+    grid-template-columns: 1fr;
+  }
+}

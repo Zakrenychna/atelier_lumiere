@@ -81,4 +81,3 @@ CREATE TABLE mail_queue (
  id bigserial PRIMARY KEY, recipient text NOT NULL, subject text NOT NULL, body text NOT NULL,
  retry_at timestamptz NOT NULL DEFAULT now(), attempts int NOT NULL DEFAULT 0
 );
-
