@@ -42,7 +42,7 @@ const galleryCopy = {
 
 const localText = values => values[{en: 0, fr: 1, ua: 2}[lang]] || values[0];
 const gt = key => localText(galleryCopy[key]);
-const artUrl = a => `artworks/${a.id}.html`;
+const artUrl = a => a.live ? `index.html?work=${a.id}#catalog` : `artworks/${a.id}.html`;
 const largePhoto = a => a.url.replace('w=900', 'w=1600');
 const numberLabel = n => String(n).padStart(2, '0');
 
@@ -77,16 +77,16 @@ function artInfo(a, quick = false) {
   const text = artworkText(a);
   const saved = getWish().includes(a.id);
   const heading = quick ? 'h2' : 'h1';
-  return `<p class="eyebrow">${styleLabels[lang][a.style]} · ${a.year}</p>
+  return `<p class="eyebrow">${styleLabels[lang][a.style]||a.style}${a.year?' · '+a.year:''}</p>
     <${heading} id="work-title">${a.title}</${heading}>
-    <p class="modal-price">${money(a.price)} <small>· ${gt('demo')}</small></p>
-    <p>${text.description}</p>
-    <p class="modal-inspiration"><strong>${STORY_T[lang]['art.inspiration']}</strong><br>${ARTWORK_INSPIRATION[lang][a.id] || a.desc}</p>
+    <p class="modal-price">${money(a.price)} <small>· ${a.live?Atelier.formats()[a.format]:gt('demo')}</small></p>
+    <p>${text.description}</p>${Atelier.audioHTML(a)}
+    <p class="modal-inspiration"><strong>${STORY_T[lang]['art.inspiration']}</strong><br>${ARTWORK_INSPIRATION[lang][a.id] || text.description}</p>
     <dl><dt>${gt('dimensions')}</dt><dd>${a.width && a.height ? `${a.width} × ${a.height} cm<br>${(a.width/2.54).toFixed(1)} × ${(a.height/2.54).toFixed(1)} in` : (lang==='fr'?'À confirmer':lang==='ua'?'Уточнюється':'To be confirmed')}</dd>
       <dt>${gt('technique')}</dt><dd>${text.technique}</dd>
       <dt>${gt('materials')}</dt><dd>${text.materials}</dd></dl>
     <div class="actions">
-      <a class="button primary" href="${quick ? artUrl(a) : 'index.html?inquiry=' + a.id + '#contact-form'}">${gt(quick ? 'details' : 'ask')} <span>↗</span></a>
+      ${a.live?Atelier.purchase(a):`<a class="button primary" href="${quick ? artUrl(a) : 'index.html?inquiry=' + a.id + '#contact-form'}">${gt(quick ? 'details' : 'ask')} <span>↗</span></a>`}
       <button class="button outline modal-wish" data-wish="${a.id}" aria-pressed="${saved}">${saved ? '♥' : '♡'} ${gt(saved ? 'saved' : 'save')}</button>
       ${quick ? `<button class="text-button" data-texture="${a.id}">${gt('texture')} ↗</button>
         <a class="text-link" data-inquire="${a.id}" href="#contact-form">${gt('ask')} ↗</a>` :

@@ -1,4 +1,6 @@
 window.ATELIER_SETTINGS = {
+  // Illustrative CAD conversions for display only. Update these when publishing.
+  displayRates: {USD: 0.73, EUR: 0.68, UAH: 30},
   instagramUrl: '',
   businessEmail: '',
   // Use a same-origin /api deployment or configure the separate API origin.

@@ -20,6 +20,8 @@ import {
   startSession,
   endSession,
 } from "./security.js";
+import {studioRoutes,https} from "./studio.js";
+import {shopRoutes,settleSession,expireOrder,refundOrder,saveTracking} from "./store.js";
 import { sendMail } from "./mailer.js";
 
 const app = express(),
@@ -27,7 +29,7 @@ const app = express(),
 const stripe = () => {
   if (!process.env.STRIPE_SECRET_KEY)
     throw new Error("Stripe is not configured");
-  return new Stripe(process.env.STRIPE_SECRET_KEY);
+  return new Stripe(process.env.STRIPE_SECRET_KEY,{timeout:10000,maxNetworkRetries:1});
 };
 const locale = z.enum(["en", "fr", "ua"]);
 const registerSchema = z.object({
@@ -83,70 +85,11 @@ app.post(
         event.type === "checkout.session.completed" ||
         event.type === "checkout.session.async_payment_succeeded"
       ) {
-        const session = event.data.object;
-        if (session.payment_status === "paid") {
-          await transaction(async (db) => {
-            const { rows } = await db.query(
-              "UPDATE orders SET status='paid',paid_at=COALESCE(paid_at,now()),stripe_payment_intent=$2,tax_cents=$3,total_cents=$4,shipping_address=$5,updated_at=now() WHERE stripe_session_id=$1 AND status='pending_payment' RETURNING id,user_id,email",
-              [
-                session.id,
-                typeof session.payment_intent === "string"
-                  ? session.payment_intent
-                  : null,
-                session.total_details?.amount_tax || 0,
-                session.amount_total || 0,
-                {
-                  name: session.shipping_details?.name || "",
-                  address: session.shipping_details?.address || null,
-                },
-              ],
-            );
-            if (rows[0])
-              await db.query(
-                "UPDATE artworks SET status='sold',updated_at=now() WHERE id IN (SELECT artwork_id FROM order_items WHERE order_id=$1 AND artwork_id IS NOT NULL) AND inventory_count=0 AND status='reserved'",
-                [rows[0].id],
-              );
-            if (rows[0])
-              await sendMail({
-                to: rows[0].email,
-                subject: "Atelier Lumière order confirmation",
-                text: `Your payment is confirmed. Order ${rows[0].id}. The Atelier Lumière team will prepare your artwork.`,
-              }).catch((error) =>
-                console.error(
-                  "Order confirmation email failed:",
-                  error.message,
-                ),
-              );
-            if (rows[0]?.user_id)
-              await db.query(
-                "INSERT INTO notifications(user_id,kind,title,body) VALUES($1,'order',$2,$3)",
-                [
-                  rows[0].user_id,
-                  {
-                    en: "Payment received",
-                    fr: "Paiement reçu",
-                    ua: "Оплату отримано",
-                  },
-                  {
-                    en: "Your artwork order is confirmed.",
-                    fr: "Votre commande est confirmée.",
-                    ua: "Ваше замовлення підтверджено.",
-                  },
-                ],
-              );
-          });
-        }
-      } else if (
-        event.type === "checkout.session.expired" ||
-        event.type === "checkout.session.async_payment_failed"
-      ) {
-        await cancelPendingOrder(event.data.object.id);
-      } else if (event.type === "charge.refunded") {
-        const charge = event.data.object;
-        await pool.query(
-          "UPDATE orders SET status='refunded',updated_at=now() WHERE stripe_payment_intent=$1 AND status<>'refunded'",
-          [charge.payment_intent],
-        );
+        await settleSession(event.data.object);
+      } else if (["checkout.session.expired","checkout.session.async_payment_failed"].includes(event.type)) {
+        await expireOrder(event.data.object.id);
+      } else if(event.type==="charge.refunded" && event.data.object.refunded) {
+        await refundOrder(event.data.object.payment_intent);
       }
       res.json({ received: true });
     } catch (error) {
@@ -344,7 +287,7 @@ app.post("/api/auth/password/reset", limiter(8), async (req, res, next) => {
 app.get("/api/artworks", async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      "SELECT a.*,COALESCE(json_agg(json_build_object('url',i.url,'alt',i.alt_text,'primary',i.is_primary,'position',i.position) ORDER BY i.position) FILTER(WHERE i.id IS NOT NULL),'[]') images FROM artworks a LEFT JOIN artwork_images i ON i.artwork_id=a.id WHERE a.status='available' AND a.published_at IS NOT NULL GROUP BY a.id ORDER BY a.created_at DESC",
+      "SELECT a.*,COALESCE(json_agg(json_build_object('url',i.url,'alt',i.alt_text,'primary',i.is_primary,'position',i.position) ORDER BY i.position) FILTER(WHERE i.id IS NOT NULL),'[]') images FROM artworks a LEFT JOIN artwork_images i ON i.artwork_id=a.id WHERE a.status='available' AND a.published_at<=now() GROUP BY a.id ORDER BY a.created_at DESC",
     );
     res.json({ artworks: rows });
   } catch (error) {
@@ -354,7 +297,7 @@ app.get("/api/artworks", async (req, res, next) => {
 app.get("/api/artworks/:slug", async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      "SELECT a.*,COALESCE(json_agg(json_build_object('url',i.url,'alt',i.alt_text,'primary',i.is_primary,'position',i.position) ORDER BY i.position) FILTER(WHERE i.id IS NOT NULL),'[]') images FROM artworks a LEFT JOIN artwork_images i ON i.artwork_id=a.id WHERE a.slug=$1 AND a.status IN ('available','sold') AND a.published_at IS NOT NULL GROUP BY a.id",
+      "SELECT a.*,COALESCE(json_agg(json_build_object('url',i.url,'alt',i.alt_text,'primary',i.is_primary,'position',i.position) ORDER BY i.position) FILTER(WHERE i.id IS NOT NULL),'[]') images FROM artworks a LEFT JOIN artwork_images i ON i.artwork_id=a.id WHERE a.slug=$1 AND a.status IN ('available','sold') AND a.published_at<=now() GROUP BY a.id",
       [req.params.slug],
     );
     if (!rows[0]) return apiError(res, 404, "artwork_not_found");
@@ -696,188 +639,6 @@ app.post("/api/inquiries", limiter(5), async (req, res, next) => {
     next(error);
   }
 });
-async function cancelPendingOrder(sessionId) {
-  await transaction(async (db) => {
-    const { rows } = await db.query(
-      "UPDATE orders SET status='cancelled',updated_at=now() WHERE stripe_session_id=$1 AND status='pending_payment' RETURNING id",
-      [sessionId],
-    );
-    if (!rows[0]) return;
-    const items = await db.query(
-      "SELECT artwork_id,quantity FROM order_items WHERE order_id=$1 AND artwork_id IS NOT NULL",
-      [rows[0].id],
-    );
-    for (const item of items.rows)
-      await db.query(
-        "UPDATE artworks SET inventory_count=inventory_count+$2,status=CASE WHEN status='reserved' THEN 'available' ELSE status END,updated_at=now() WHERE id=$1",
-        [item.artwork_id, item.quantity],
-      );
-  });
-}
-async function cancelOrderById(orderId) {
-  await transaction(async (db) => {
-    const { rows } = await db.query(
-      "UPDATE orders SET status='cancelled',updated_at=now() WHERE id=$1 AND status='pending_payment' RETURNING id",
-      [orderId],
-    );
-    if (!rows[0]) return;
-    const items = await db.query(
-      "SELECT artwork_id,quantity FROM order_items WHERE order_id=$1 AND artwork_id IS NOT NULL",
-      [orderId],
-    );
-    for (const item of items.rows)
-      await db.query(
-        "UPDATE artworks SET inventory_count=inventory_count+$2,status=CASE WHEN status='reserved' THEN 'available' ELSE status END,updated_at=now() WHERE id=$1",
-        [item.artwork_id, item.quantity],
-      );
-  });
-}
-app.post("/api/checkout/session", limiter(10), async (req, res, next) => {
-  let reservedOrderId = null;
-  try {
-    const p = z
-      .object({
-        email: z.string().email().max(254),
-        items: z
-          .array(
-            z.object({
-              slug: z.string().min(1).max(120),
-              quantity: z.number().int().min(1).max(1),
-            }),
-          )
-          .min(1)
-          .max(20)
-          .refine(
-            (items) => new Set(items.map((x) => x.slug)).size === items.length,
-          ),
-        locale: locale.default("en"),
-      })
-      .safeParse(req.body);
-    if (!p.success) return apiError(res, 400, "invalid_checkout");
-    const allowed = (process.env.ALLOWED_SHIPPING_COUNTRIES || "CA")
-      .split(",")
-      .map((x) => x.trim().toUpperCase());
-    const created = await transaction(async (db) => {
-      const records = [];
-      for (const item of [...p.data.items].sort((a, b) =>
-        a.slug.localeCompare(b.slug),
-      )) {
-        const { rows } = await db.query(
-          "SELECT id,slug,title,price_cents,currency,inventory_count,status FROM artworks WHERE slug=$1 AND published_at IS NOT NULL FOR UPDATE",
-          [item.slug],
-        );
-        const art = rows[0];
-        if (
-          !art ||
-          art.status !== "available" ||
-          art.inventory_count < item.quantity
-        )
-          throw Object.assign(new Error("artwork_unavailable"), {
-            status: 409,
-          });
-        records.push({ ...art, quantity: item.quantity });
-      }
-      const currency = records[0].currency.toLowerCase();
-      if (records.some((a) => a.currency.toLowerCase() !== currency))
-        throw Object.assign(new Error("currency_mismatch"), { status: 400 });
-      const subtotal = records.reduce(
-          (sum, a) => sum + a.price_cents * a.quantity,
-          0,
-        ),
-        shipping = Number(process.env.SHIPPING_FLAT_CENTS || 0);
-      if (!Number.isSafeInteger(shipping) || shipping < 0)
-        throw new Error("Invalid SHIPPING_FLAT_CENTS");
-      const userId = req.user?.id || null;
-      const { rows } = await db.query(
-        "INSERT INTO orders(user_id,email,status,currency,subtotal_cents,shipping_cents,total_cents,shipping_address) VALUES($1,$2,'pending_payment',$3,$4,$5,$6,$7) RETURNING id",
-        [
-          userId,
-          p.data.email.toLowerCase(),
-          currency.toUpperCase(),
-          subtotal,
-          shipping,
-          subtotal + shipping,
-          {},
-        ],
-      );
-      for (const art of records) {
-        await db.query(
-          "INSERT INTO order_items(order_id,artwork_id,artwork_title,unit_price_cents,quantity) VALUES($1,$2,$3,$4,$5)",
-          [rows[0].id, art.id, art.title, art.price_cents, art.quantity],
-        );
-        await db.query(
-          "UPDATE artworks SET inventory_count=inventory_count-1,status=CASE WHEN inventory_count-1<=0 THEN 'reserved' ELSE status END,updated_at=now() WHERE id=$1",
-          [art.id],
-        );
-      }
-      return { id: rows[0].id, records, subtotal, shipping, currency };
-    });
-    reservedOrderId = created.id;
-    const svc = stripe();
-    const session = await svc.checkout.sessions.create({
-      mode: "payment",
-      customer_email: p.data.email.toLowerCase(),
-      client_reference_id: created.id,
-      metadata: { order_id: created.id },
-      line_items: created.records.map((a) => ({
-        quantity: a.quantity,
-        price_data: {
-          currency: created.currency,
-          unit_amount: a.price_cents,
-          product_data: {
-            name: tr(a.title, p.data.locale),
-            ...(process.env.STRIPE_TAX_CODE
-              ? { tax_code: process.env.STRIPE_TAX_CODE }
-              : {}),
-          },
-        },
-      })),
-      shipping_address_collection: { allowed_countries: allowed },
-      shipping_options:
-        created.shipping > 0
-          ? [
-              {
-                shipping_rate_data: {
-                  type: "fixed_amount",
-                  fixed_amount: {
-                    amount: created.shipping,
-                    currency: created.currency,
-                  },
-                  display_name: "Shipping",
-                },
-              },
-            ]
-          : undefined,
-      automatic_tax: { enabled: process.env.TAX_AUTOMATIC !== "false" },
-      success_url: `${origin}/checkout-return.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/checkout-cancelled.html`,
-      expires_at: Math.floor(Date.now() / 1000) + 1800,
-    });
-    await pool.query("UPDATE orders SET stripe_session_id=$2 WHERE id=$1", [
-      created.id,
-      session.id,
-    ]);
-    res.status(201).json({ checkoutUrl: session.url, orderId: created.id });
-  } catch (error) {
-    if (reservedOrderId)
-      await cancelOrderById(reservedOrderId).catch((cleanup) =>
-        console.error("Order reservation cleanup failed:", cleanup.message),
-      );
-    if (error.status) return apiError(res, error.status, error.message);
-    next(error);
-  }
-});
-app.get("/api/orders", requireUser, async (req, res, next) => {
-  try {
-    const { rows } = await pool.query(
-      "SELECT o.id,o.status,o.currency,o.subtotal_cents,o.tax_cents,o.shipping_cents,o.total_cents,o.created_at,COALESCE(json_agg(json_build_object('title',i.artwork_title,'unitPriceCents',i.unit_price_cents,'quantity',i.quantity)) FILTER(WHERE i.id IS NOT NULL),'[]') items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id WHERE o.user_id=$1 GROUP BY o.id ORDER BY o.created_at DESC",
-      [req.user.id],
-    );
-    res.json({ orders: rows });
-  } catch (error) {
-    next(error);
-  }
-});
 app.get(
   "/api/orders/checkout-session/:sessionId",
   requireUser,
@@ -952,6 +713,8 @@ app.post(
 );
 const admin = express.Router();
 admin.use(requireUser, requireAdmin);
+studioRoutes(app,admin,limiter);
+shopRoutes(app,admin,limiter,stripe);
 admin.get("/artworks", async (_req, res, next) => {
   try {
     const { rows } = await pool.query(
@@ -966,9 +729,10 @@ admin.post("/artworks", async (req, res, next) => {
   try {
     const p = artworkSchema.safeParse(req.body);
     if (!p.success) return apiError(res, 400, "invalid_artwork");
-    const d = p.data;
+    const d=p.data;
+    if(d.format==="limited"&&(!d.editionSize || d.inventoryCount>d.editionSize)) return apiError(res,400,"invalid_edition");
     const { rows } = await pool.query(
-      "INSERT INTO artworks(slug,title,description,price_cents,currency,width_cm,height_cm,depth_cm,technique,materials,style,colors,status,inventory_count,collection_id,published_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *",
+      "INSERT INTO artworks(slug,title,description,price_cents,currency,width_cm,height_cm,depth_cm,technique,materials,style,colors,status,inventory_count,collection_id,published_at,format,edition_size) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *",
       [
         d.slug,
         d.title,
@@ -985,7 +749,7 @@ admin.post("/artworks", async (req, res, next) => {
         d.status,
         d.inventoryCount,
         d.collectionId || null,
-        d.status === "draft" ? null : new Date(),
+        d.status === "draft" ? null : new Date(), d.format,d.format==="limited"?d.editionSize:null,
       ],
     );
     res.status(201).json({ artwork: rows[0] });
@@ -995,7 +759,7 @@ admin.post("/artworks", async (req, res, next) => {
 });
 admin.patch("/artworks/:id", async (req, res, next) => {
   try {
-    const p = artworkSchema.partial().safeParse(req.body);
+    const p = artworkSchema.omit({format:true,editionSize:true}).partial().safeParse(req.body);
     if (!p.success) return apiError(res, 400, "invalid_artwork");
     const d = p.data,
       map = {
@@ -1015,14 +779,14 @@ admin.patch("/artworks/:id", async (req, res, next) => {
         inventoryCount: "inventory_count",
         collectionId: "collection_id",
       };
-    const keys = Object.keys(d);
+    const keys = Object.keys(d).filter(k=>Object.hasOwn(req.body,k));
     if (!keys.length) return apiError(res, 400, "empty_update");
     const sets = keys.map((k, i) => `${map[k]}=$${i + 2}`);
     const values = keys.map((k) => d[k]);
     if (d.status && d.status !== "draft")
       sets.push("published_at=COALESCE(published_at,now())");
     const { rows } = await pool.query(
-      `UPDATE artworks SET ${sets.join(",")},updated_at=now() WHERE id=$1 RETURNING *`,
+      `UPDATE artworks SET ${sets.join(",")},updated_at=now() WHERE id=$1 AND NOT EXISTS (SELECT FROM order_items i JOIN orders o ON i.order_id=o.id WHERE i.artwork_id=$1 AND o.status='pending_payment') RETURNING *`,
       [req.params.id, ...values],
     );
     if (!rows[0]) return apiError(res, 404, "artwork_not_found");
@@ -1171,7 +935,7 @@ admin.get("/orders", async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1),
       { rows } = await pool.query(
-        "SELECT o.id,o.user_id,o.email,o.status,o.currency,o.subtotal_cents,o.tax_cents,o.shipping_cents,o.total_cents,o.shipping_address,o.fulfillment_reference,o.created_at,COALESCE(json_agg(json_build_object('title',i.artwork_title,'quantity',i.quantity,'unitPriceCents',i.unit_price_cents)) FILTER(WHERE i.id IS NOT NULL),'[]') items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id GROUP BY o.id ORDER BY created_at DESC LIMIT 50 OFFSET $1",
+        "SELECT o.id,o.user_id,o.email,o.status,o.currency,o.subtotal_cents,o.tax_cents,o.shipping_cents,o.total_cents,o.shipping_address,o.fulfillment_reference,o.tracking_url,o.kind,o.created_at,COALESCE(json_agg(json_build_object('title',i.artwork_title,'quantity',i.quantity,'unitPriceCents',i.unit_price_cents,'format',i.format,'edition',(SELECT edition_number FROM certificates WHERE order_id=o.id AND artwork_id=i.artwork_id))) FILTER(WHERE i.id IS NOT NULL),'[]') items FROM orders o LEFT JOIN order_items i ON i.order_id=o.id GROUP BY o.id ORDER BY created_at DESC LIMIT 50 OFFSET $1",
         [(page - 1) * 50],
       );
     res.json({ orders: rows });
@@ -1184,17 +948,22 @@ admin.patch("/orders/:id", async (req, res, next) => {
     const p = z
       .object({
         status: z.enum(["processing", "shipped", "completed"]).optional(),
-        fulfillmentReference: z.string().max(160).optional(),
+        fulfillmentReference: z.string().trim().max(160).optional(),trackingUrl:https.nullable().optional(),
       })
       .safeParse(req.body);
     if (!p.success || !Object.keys(p.data || {}).length)
       return apiError(res, 400, "invalid_order_update");
-    const { rows } = await pool.query(
-      "UPDATE orders SET status=COALESCE($2,status),fulfillment_reference=COALESCE($3,fulfillment_reference),updated_at=now() WHERE id=$1 AND status<>'pending_payment' RETURNING *",
-      [req.params.id, p.data.status, p.data.fulfillmentReference],
-    );
-    if (!rows[0]) return apiError(res, 404, "order_not_found");
-    res.json({ order: rows[0] });
+    const order=await transaction(async db=>{
+      const old=(await db.query("SELECT * FROM orders WHERE id=$1 AND kind='sale' AND status IN ('paid','processing','shipped','completed') FOR UPDATE",[req.params.id])).rows[0];
+      if(!old)return null;
+      const updated=(await db.query(
+      "UPDATE orders SET status=COALESCE($2,status),fulfillment_reference=COALESCE($3,fulfillment_reference),tracking_url=$4,updated_at=now() WHERE id=$1 RETURNING *",
+      [req.params.id,p.data.status,p.data.fulfillmentReference,p.data.trackingUrl===undefined?old.tracking_url:p.data.trackingUrl])).rows[0];
+      if(updated.fulfillment_reference!==old.fulfillment_reference || updated.tracking_url!==old.tracking_url)await saveTracking(db,updated);
+      return updated;
+    });
+    if(!order)return apiError(res,404,"order_not_found");
+    res.json({order});
   } catch (e) {
     next(e);
   }
@@ -1202,7 +971,7 @@ admin.patch("/orders/:id", async (req, res, next) => {
 admin.get("/customers", async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      "SELECT u.id,u.email,u.display_name,u.role,u.disabled_at,u.created_at,count(DISTINCT o.id)::int order_count,COALESCE(sum(o.total_cents) FILTER(WHERE o.status IN ('paid','processing','shipped','completed')),0)::int spend_cents FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='customer' GROUP BY u.id ORDER BY u.created_at DESC LIMIT 200",
+      "SELECT u.id,u.email,u.display_name,u.role,u.disabled_at,u.discount_percent,u.created_at,count(DISTINCT o.id)::int order_count,COALESCE(sum(o.total_cents) FILTER(WHERE o.status IN ('paid','processing','shipped','completed')),0)::int spend_cents FROM users u LEFT JOIN orders o ON o.user_id=u.id WHERE u.role='customer' GROUP BY u.id ORDER BY u.created_at DESC LIMIT 200",
     );
     res.json({ customers: rows });
   } catch (e) {
@@ -1463,6 +1232,8 @@ admin.get("/analytics/overview", async (_req, res, next) => {
 });
 app.use("/api/admin", admin);
 const artworkSchema = z.object({
+  format:z.enum(["original","print","poster","postcard","limited"]).default("original"),
+  editionSize:z.number().int().min(1).max(10000).optional(),
   slug: z.string().regex(/^[a-z0-9-]{2,100}$/),
   title: z.record(z.string(), z.string().min(1)),
   description: z.record(z.string(), z.string()).default({}),
@@ -1482,6 +1253,9 @@ const artworkSchema = z.object({
   collectionId: z.string().uuid().nullable().optional(),
 });
 app.use((err, req, res, _next) => {
+  if(err instanceof z.ZodError || err.code==="23514"||err.code==="22P02")return apiError(res,400,"invalid_data");
+  if(err.code==="23505")return apiError(res,409,"already_exists");
+  if(err.type?.startsWith("Stripe"))return apiError(res,502,"payment_unavailable");
   if (err instanceof multer.MulterError)
     return apiError(res, 400, "upload_invalid");
   if (err?.status) return apiError(res, err.status, err.message);

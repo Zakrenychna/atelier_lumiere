@@ -28,7 +28,7 @@ addDiscoveryTranslations();
 
 function matchesFor(prefs,{relaxBudget=false,skipAvailability=false}={}){return artworks.filter(a=>skipAvailability||a.availability!=='unavailable').filter(a=>relaxBudget||!prefs.budget||a.price<=prefs.budget).map(a=>{let score=0,reasons=[];const has=(arr,val)=>!val||arr?.includes(val);if(prefs.mood){if(has(a.moods,prefs.mood)){score+=30;reasons.push(dx('mood'))}}else score+=30;if(prefs.color){if(has(a.colors,prefs.color)){score+=25;reasons.push(dx('colorReason'))}}else score+=25;if(prefs.style){if(a.style?.toLowerCase?.()===prefs.style){score+=20;reasons.push(dx('styleReason'))}}else score+=20;if(prefs.room){if(has(a.roomTypes,prefs.room)){score+=10;reasons.push(dx('roomReason'))}}else score+=10;if(prefs.size){if(a.size===prefs.size){score+=10;reasons.push(dx('sizeReason'))}}else score+=10;if(prefs.budget){if(a.price<=prefs.budget){score+=5;reasons.push(dx('budgetReason'))}}else score+=5;return {...a,score,reasons}}).filter(a=>a.score>0).sort((a,b)=>b.score-a.score||a.price-b.price)}
 function moodLabel(mood){const idx=MX.indexOf(mood);return DX[lang].moodNames[idx]}
-function renderMoodCards(){const host=document.querySelector('#mood-cards');host.innerHTML=MX.map((m,i)=>{const a=artworks.find(x=>x.id===moodPreviews[i]);return `<button class="mood-card ${discoveryMood===m?'selected':''}" type="button" data-mood="${m}" aria-pressed="${discoveryMood===m}"><img loading="lazy" src="${a.url.replace('w=900','w=360')}" alt=""><span>${DX[lang].moodNames[i]}</span><small>${DX[lang].moodDesc[i]}</small></button>`}).join('')}
+function renderMoodCards(){const host=document.querySelector('#mood-cards');host.innerHTML=MX.map((m,i)=>{const a=artworks.find(x=>x.id===moodPreviews[i])||artworks[i%artworks.length];return `<button class="mood-card ${discoveryMood===m?'selected':''}" type="button" data-mood="${m}" aria-pressed="${discoveryMood===m}"><img loading="lazy" src="${a.url.replace('w=900','w=360')}" alt=""><span>${DX[lang].moodNames[i]}</span><small>${DX[lang].moodDesc[i]}</small></button>`}).join('')}
 function renderDiscoveryResults(){const host=document.querySelector('#mood-results');if(!discoveryMood){host.innerHTML=`<p class="mood-hint">${dx('noMood')}</p>`;return}let prefs={mood:discoveryMood,color:document.querySelector('#discovery-color').value,style:document.querySelector('#discovery-style').value,size:document.querySelector('#discovery-size').value,budget:Number(document.querySelector('#discovery-budget').value)||0};let list=matchesFor(prefs);if(!list.length){host.innerHTML=`<p class="discovery-empty">${dx('noReason')} <button class="text-button" data-relax-discovery>${dx('relax')}</button></p>`;return}host.innerHTML=list.map(a=>discoveryCard(a)).join('')}
 function discoveryCard(a){return `<article class="discovery-card"><div class="art-photo" data-open="${a.id}"><img loading="lazy" width="480" height="560" src="${a.url}" alt="${a.title}, ${a.style} painting"><span class="match-badge">${a.score}% ${lang==='fr'?'correspondance':lang==='ua'?'збіг':'match'}</span><button class="heart ${getWish().includes(a.id)?'active':''}" data-wish="${a.id}" aria-label="${getWish().includes(a.id)?'Remove from':'Add to'} wishlist">${getWish().includes(a.id)?'♥':'♡'}</button></div><div class="discovery-card-body"><p class="eyebrow">${dx('reason')}</p><h3>${a.title}</h3><p>${money(a.price)} · ${a.width} × ${a.height} cm · ${(a.width/2.54).toFixed(1)} × ${(a.height/2.54).toFixed(1)} in</p><p class="demo-label">${dx('demo')}</p><div class="reason-tags">${a.reasons.map(r=>`<span>${r}</span>`).join('')}</div><div class="actions"><button class="text-button" data-open="${a.id}">${lang==='fr'?'Voir l’œuvre':lang==='ua'?'Переглянути':'View artwork'} ↗</button><button class="text-button" data-wish="${a.id}">${getWish().includes(a.id)?'♥':'♡'} ${lang==='fr'?'Favori':lang==='ua'?'Зберегти':'Wishlist'}</button><button class="text-button" data-more="${a.id}">${dx('more')}</button></div></div></article>`}
 const colorLabels={blue:{en:'Blue & ocean',fr:'Bleu et océan',ua:'Синій і морський'},sage:{en:'Green & sage',fr:'Vert et sauge',ua:'Зелений і шавлія'},green:{en:'Green',fr:'Vert',ua:'Зелений'},pink:{en:'Pink & pastel',fr:'Rose et pastel',ua:'Рожевий і пастельний'},cream:{en:'Beige & cream',fr:'Beige et crème',ua:'Бежевий і кремовий'},earthy:{en:'Earthy colours',fr:'Couleurs terreuses',ua:'Земляні кольори'},bright:{en:'Bright & colourful',fr:'Vives et colorées',ua:'Яскраві кольори'}};
@@ -45,29 +45,3 @@ document.addEventListener('click',e=>{const mood=e.target.closest('[data-mood]')
 ['discovery-color','discovery-style','discovery-size','discovery-budget'].forEach(id=>document.querySelector('#'+id).addEventListener('change',renderDiscoveryResults));
 [document.querySelector('#language'),document.querySelector('#footer-language')].forEach(select=>select.addEventListener('change',()=>{selectOptions();renderMoodCards();renderDiscoveryResults();renderQuiz()}));
 initDiscovery();translate();
-
-document.querySelectorAll('.release-notify').forEach(button => {
-  button.addEventListener('click', () => {
-    const message = document.querySelector('.release-status-message');
-    message.textContent = lang === 'fr'
-      ? 'Les alertes de sortie ne sont pas connectées. Aucune adresse courriel n’a été recueillie.'
-      : lang === 'ua'
-        ? 'Сповіщення про реліз не підключені. Адресу пошти не збирали.'
-        : 'Release alerts are not connected. No email address was collected.';
-  });
-});
-
-document.querySelector('#gift-card-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  if (!form.checkValidity()) {
-    form.reportValidity();
-    return;
-  }
-  const amount = form.querySelector('input[name="giftAmount"]:checked').value;
-  document.querySelector('.gift-status').textContent = lang === 'fr'
-    ? `Carte cadeau de $${amount} CAD prête à vérifier. Le paiement n’est pas connecté.`
-    : lang === 'ua'
-      ? `Подарунковий сертифікат на $${amount} CAD готовий до перегляду. Оплата не підключена.`
-      : `$${amount} CAD gift card ready to review. Checkout is not connected.`;
-});

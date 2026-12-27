@@ -216,6 +216,11 @@ const STORY_T = {
 
 const ARTWORK_INSPIRATION = {
   en: {
+    'AL-001': 'The deep green around the rabbit makes the warmer strokes in its face stand out.',
+    'AL-002': 'A small orange shape brings the whole scene into focus. Follow the cat’s gaze to the bowl.',
+    'AL-003': 'Look at the two sets of ears. Their different angles give each dog a character of its own.',
+    'AL-004': 'The smallest patch of yellow sits low among the trunks, keeping the last light in view.',
+    'AL-005': 'Look for the shifts from violet to blue where the snow meets the night sky.',
     'quiet-tide': 'The calm rhythm of water and the warm, weathered colours of a shoreline.',
     'soft-terrain': 'A remembered landscape, softened by distance and evening light.',
     afterglow: 'The last golden light of the day and the quiet feeling just before dusk.',
@@ -224,6 +229,11 @@ const ARTWORK_INSPIRATION = {
     'small-sun': 'A small patch of sunlight and the warmth it brings to an everyday corner.'
   },
   fr: {
+    'AL-001': 'Le vert profond fait ressortir les touches chaudes sur le museau du lapin.',
+    'AL-002': 'Suivez le regard du chat vers la petite touche orange dans le bocal.',
+    'AL-003': 'L’inclinaison des oreilles donne à chaque chien son propre caractère.',
+    'AL-004': 'Entre les troncs, une petite touche jaune retient la dernière lumière.',
+    'AL-005': 'Observez les passages du violet au bleu à la rencontre de la neige et du ciel.',
     'quiet-tide': "Le rythme paisible de l'eau et les couleurs chaudes et patinées du rivage.",
     'soft-terrain': 'Un paysage gardé en mémoire, adouci par la distance et la lumière du soir.',
     afterglow: 'La dernière lumière dorée du jour et le calme juste avant le crépuscule.',
@@ -232,6 +242,11 @@ const ARTWORK_INSPIRATION = {
     'small-sun': "Une petite tache de soleil et la chaleur qu'elle apporte à un coin du quotidien."
   },
   ua: {
+    'AL-001': 'На глибокому зеленому тлі особливо помітні теплі мазки на мордочці зайчика.',
+    'AL-002': 'Простежте за поглядом кота до крихітної помаранчевої плями в акваріумі.',
+    'AL-003': 'Зверніть увагу на вуха. Різний нахил надає кожному собаці свого характеру.',
+    'AL-004': 'Між стовбурами біля самого обрію жовтий мазок утримує останнє сонячне світло.',
+    'AL-005': 'Придивіться, як фіолетовий переходить у синій там, де сніг торкається нічного неба.',
     'quiet-tide': 'Спокійний ритм води й теплі, трохи вицвілі кольори морського узбережжя.',
     'soft-terrain': 'Пейзаж зі спогадів, пом’якшений відстанню та вечірнім світлом.',
     afterglow: 'Останнє золоте світло дня й тиша, що настає перед сутінками.',
